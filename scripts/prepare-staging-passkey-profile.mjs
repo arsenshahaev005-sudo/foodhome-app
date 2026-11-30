@@ -6,11 +6,22 @@ if (process.env.DISTRIBUTION_TARGET !== 'staging' || process.env.DISTRIBUTION_AU
 
 const target = distributionTarget('staging', 'internal');
 const [profileName] = target.profileNames;
-const bundles = await get('bundleIds', { 'filter[identifier]': target.bundleId, limit: '2' });
-const [bundle] = bundles.data;
-if (bundles.data.length !== 1 || bundles.links?.next || bundle.type !== 'bundleIds'
-    || bundle.attributes.identifier !== 'market.foodhome.app.staging') {
-  throw new Error('Apple должна вернуть один точный App ID приложения Staging.');
+const templateName = 'FoodHome Staging AppStore';
+const templates = await get('profiles', {
+  'filter[name]': templateName,
+  'filter[profileType]': 'IOS_APP_STORE',
+  'fields[profiles]': 'name,profileType,bundleId',
+  include: 'bundleId',
+  'fields[bundleIds]': 'identifier',
+  limit: '2',
+});
+const [template] = templates.data;
+const related = template?.relationships?.bundleId?.data;
+const bundle = templates.included?.find(item => item.type === 'bundleIds' && item.id === related?.id);
+if (templates.data.length !== 1 || templates.links?.next || template.type !== 'profiles' || !template.id
+    || template.attributes?.name !== templateName || template.attributes.profileType !== 'IOS_APP_STORE'
+    || related?.type !== 'bundleIds' || bundle?.attributes?.identifier !== target.bundleId) {
+  throw new Error('Нужен один исходный профиль «' + templateName + '» для ' + target.bundleId + '.');
 }
 
 const profiles = await get(`bundleIds/${bundle.id}/profiles`, {
@@ -30,9 +41,7 @@ if (activeProfiles.length > 1 || (activeProfiles.length === 1 && !hasDomains)) {
 if (activeProfiles.length === 1) {
   console.log('Профиль ключей доступа для Staging уже активен.');
 } else {
-  const templates = appStoreProfiles.filter(profile => profile.attributes.name === 'FoodHome Staging AppStore');
-  if (templates.length !== 1) throw new Error('Нужен исходный профиль FoodHome Staging AppStore.');
-  const certificates = await get(`profiles/${templates[0].id}/certificates`);
+  const certificates = await get(`profiles/${template.id}/certificates`);
   const certificate = certificates.data[0];
   if (certificates.data.length !== 1 || certificates.links?.next || certificate.type !== 'certificates') {
     throw new Error('Нужен один сертификат подписи исходного профиля Staging.');
