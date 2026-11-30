@@ -60,7 +60,7 @@ class ExportOptionsTests(unittest.TestCase):
     def test_staging_requires_the_named_profiles_and_internal_export(self):
         self.app = "market.foodhome.app.staging"
         self.widget = self.app + ".OrderStatus"
-        self.main = {**profile(self.app, push=True), "Name": "FoodHome Staging AppStore"}
+        self.main = {**profile(self.app, push=True), "Name": "FoodHome Staging Passkeys AppStore"}
         self.extension = {**profile(self.widget), "Name": "FoodHome Staging OrderStatus AppStore"}
         options = self.options("internal")
         self.assertIs(options["testFlightInternalTestingOnly"], True)

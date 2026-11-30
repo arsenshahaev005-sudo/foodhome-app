@@ -7,7 +7,7 @@ import { confirm, distributionRequest, findAppId, findBuild } from './confirm-te
 import { downloadStagingProfiles } from './fetch-staging-profiles.mjs';
 
 const app = 'market.foodhome.app.staging';
-const names = ['FoodHome Staging AppStore', 'FoodHome Staging OrderStatus AppStore'];
+const names = ['FoodHome Staging Passkeys AppStore', 'FoodHome Staging OrderStatus AppStore'];
 const env = { DISTRIBUTION_TARGET: 'staging', DISTRIBUTION_AUDIENCE: 'internal', APP_VERSION: '1.0', BUILD_NUMBER: '7.1' };
 
 async function temp(t) {

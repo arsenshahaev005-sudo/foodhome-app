@@ -24,11 +24,14 @@ function token() {
   return message + '.' + signature.toString('base64url');
 }
 
-export async function get(resource, params) {
+async function request(resource, params, data) {
   const url = new URL('https://api.appstoreconnect.apple.com/v1/' + resource);
   url.search = new URLSearchParams(params);
   const response = await fetch(url, {
-    headers: { Authorization: 'Bearer ' + token() }, redirect: 'error', signal: AbortSignal.timeout(30_000),
+    method: data ? 'POST' : 'GET',
+    headers: { Authorization: 'Bearer ' + token(), ...(data ? { 'Content-Type': 'application/json' } : {}) },
+    body: data ? JSON.stringify({ data }) : undefined,
+    redirect: 'error', signal: AbortSignal.timeout(30_000),
   });
   if (!response.ok) {
     const error = new Error('App Store Connect отклонил запрос ' + resource + ' (HTTP ' + response.status + ').');
@@ -36,4 +39,12 @@ export async function get(resource, params) {
     throw error;
   }
   return response.json();
+}
+
+export function get(resource, params) {
+  return request(resource, params);
+}
+
+export function create(resource, data) {
+  return request(resource, undefined, data);
 }
