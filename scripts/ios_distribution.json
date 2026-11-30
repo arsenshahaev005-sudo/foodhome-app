@@ -10,6 +10,6 @@
     "displayName": "Food&Home Staging",
     "webHost": "staging.foodhome.market",
     "audiences": ["internal"],
-    "profileNames": ["FoodHome Staging AppStore", "FoodHome Staging OrderStatus AppStore"]
+    "profileNames": ["FoodHome Staging Passkeys AppStore", "FoodHome Staging OrderStatus AppStore"]
   }
 }

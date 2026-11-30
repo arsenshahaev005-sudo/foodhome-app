@@ -51,6 +51,12 @@ def verify_archive(app, target, audience, *, build=None, signing_dir=None):
                     "В архив встроен другой профиль " + expected)
             if kind == "profile":
                 require(signed.get("aps-environment") == "production", "Подпись приложения не разрешает APNs Production")
+                if target == "staging":
+                    require(
+                        signed.get("com.apple.developer.associated-domains")
+                        == ["webcredentials:" + config["webHost"]],
+                        "Подпись приложения Staging не разрешает ключи доступа для тестового домена",
+                    )
     return version
 
 

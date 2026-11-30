@@ -35,6 +35,8 @@ class ArchiveTests(unittest.TestCase):
             self.write(self.signing / (kind + "-entitlements.plist"), {
                 "application-identifier": "TESTTEAM." + bundle + suffix, "com.apple.developer.team-identifier": "TESTTEAM",
                 **({"aps-environment": "production"} if not suffix else {}),
+                **({"com.apple.developer.associated-domains": ["webcredentials:staging.foodhome.market"]}
+                   if staging and not suffix else {}),
             })
             self.write(self.signing / (kind + "-embedded.plist"), {"UUID": uuid})
 
@@ -58,6 +60,7 @@ class ArchiveTests(unittest.TestCase):
             (self.app / "Info.plist", "FoodHomeAPSEnvironment", "development"),
             (self.widget / "Info.plist", "CFBundleVersion", "7.2"),
             (self.signing / "profile-entitlements.plist", "aps-environment", "development"),
+            (self.signing / "profile-entitlements.plist", "com.apple.developer.associated-domains", ["webcredentials:foodhome.market"]),
             (self.signing / "widget-entitlements.plist", "application-identifier", "TESTTEAM.market.foodhome.app.OrderStatus"),
             (self.signing / "profile-entitlements.plist", "get-task-allow", True),
             (self.signing / "widget-embedded.plist", "UUID", "other"),

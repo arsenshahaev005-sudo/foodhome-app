@@ -78,7 +78,9 @@ jobs:
           ASC_KEY_ID: ${{ vars.APP_STORE_CONNECT_KEY_ID }}
           ASC_ISSUER_ID: ${{ vars.APP_STORE_CONNECT_ISSUER_ID }}
           ASC_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
-        run: node scripts/fetch-staging-profiles.mjs
+        run: |
+          node scripts/prepare-staging-passkey-profile.mjs
+          node scripts/fetch-staging-profiles.mjs
       - name: Prepare the existing production App Store profiles
         if: inputs.target != 'staging'
         env:
