@@ -1,12 +1,12 @@
 import { create, distributionTarget, get } from './app-store-connect.mjs';
 
-if (process.env.DISTRIBUTION_TARGET !== 'staging' || process.env.DISTRIBUTION_AUDIENCE !== 'internal') {
-  throw new Error('Профиль ключей доступа предназначен для внутреннего Staging.');
-}
-
-const target = distributionTarget('staging', 'internal');
+const name = process.env.DISTRIBUTION_TARGET;
+const target = distributionTarget(name, process.env.DISTRIBUTION_AUDIENCE);
 const [profileName] = target.profileNames;
-const templateName = 'FoodHome Staging AppStore';
+const templateName = name === 'staging' ? 'FoodHome Staging AppStore' : process.env.APP_PROFILE_TEMPLATE_NAME;
+if (!templateName || templateName === profileName) {
+  throw new Error('Ожидается имя исходного профиля App Store для ' + target.bundleId + '.');
+}
 const templates = await get('profiles', {
   'filter[name]': templateName,
   'filter[profileType]': 'IOS_APP_STORE',
@@ -28,7 +28,7 @@ const profiles = await get(`bundleIds/${bundle.id}/profiles`, {
   'fields[profiles]': 'name,profileType,profileState',
   limit: '50',
 });
-if (profiles.links?.next) throw new Error('Не удалось однозначно определить профили Staging.');
+if (profiles.links?.next) throw new Error('Не удалось однозначно определить профили приложения.');
 const appStoreProfiles = profiles.data.filter(profile => profile.attributes.profileType === 'IOS_APP_STORE');
 const activeProfiles = appStoreProfiles.filter(profile => (
   profile.attributes.name === profileName && profile.attributes.profileState === 'ACTIVE'
@@ -39,12 +39,12 @@ if (activeProfiles.length > 1 || (activeProfiles.length === 1 && !hasDomains)) {
   throw new Error('Состояние профиля и возможности Associated Domains не согласованы.');
 }
 if (activeProfiles.length === 1) {
-  console.log('Профиль ключей доступа для Staging уже активен.');
+  console.log('Профиль ключей доступа уже активен.');
 } else {
   const certificates = await get(`profiles/${template.id}/certificates`);
   const certificate = certificates.data[0];
   if (certificates.data.length !== 1 || certificates.links?.next || certificate.type !== 'certificates') {
-    throw new Error('Нужен один сертификат подписи исходного профиля Staging.');
+    throw new Error('Нужен один сертификат подписи исходного профиля.');
   }
   const bundleId = { type: 'bundleIds', id: bundle.id };
   if (!hasDomains) {
@@ -62,5 +62,5 @@ if (activeProfiles.length === 1) {
       certificates: { data: [{ type: 'certificates', id: certificate.id }] },
     },
   });
-  console.log('Подготовлен профиль ключей доступа для Staging.');
+  console.log('Подготовлен профиль ключей доступа.');
 }

@@ -72,17 +72,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - name: Read the two staging App Store profiles from Apple
-        if: inputs.target == 'staging'
-        env:
-          ASC_KEY_ID: ${{ vars.APP_STORE_CONNECT_KEY_ID }}
-          ASC_ISSUER_ID: ${{ vars.APP_STORE_CONNECT_ISSUER_ID }}
-          ASC_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
-        run: |
-          node scripts/prepare-staging-passkey-profile.mjs
-          node scripts/fetch-staging-profiles.mjs
-      - name: Prepare the existing production App Store profiles
-        if: inputs.target != 'staging'
+      - name: Preserve the production signing template and widget profile
+        if: inputs.target == 'production'
         env:
           APP_PROFILE: ${{ secrets.BUILD_PROVISION_PROFILE_BASE64 }}
           WIDGET_PROFILE: ${{ secrets.WIDGET_PROVISION_PROFILE_BASE64 }}
@@ -91,8 +82,22 @@ jobs:
           umask 077
           signing_dir="$RUNNER_TEMP/foodhome-testflight"
           mkdir -p "$signing_dir"
-          printf '%s' "$APP_PROFILE" | base64 -D > "$signing_dir/profile.mobileprovision"
+          printf '%s' "$APP_PROFILE" | base64 -D > "$signing_dir/template.mobileprovision"
+          security cms -D -i "$signing_dir/template.mobileprovision" > "$signing_dir/template.plist"
+          bundle=$(/usr/libexec/PlistBuddy -c 'Print Entitlements:application-identifier' "$signing_dir/template.plist")
+          [[ "$bundle" == "5L3945W52L.market.foodhome.app" ]]
+          profile_name=$(/usr/libexec/PlistBuddy -c 'Print Name' "$signing_dir/template.plist")
+          [[ -n "$profile_name" && "$profile_name" != *$'\n'* && "$profile_name" != *$'\r'* ]]
+          printf 'APP_PROFILE_TEMPLATE_NAME=%s\n' "$profile_name" >> "$GITHUB_ENV"
           printf '%s' "$WIDGET_PROFILE" | base64 -D > "$signing_dir/widget.mobileprovision"
+      - name: Obtain the App Store profiles for the selected app
+        env:
+          ASC_KEY_ID: ${{ vars.APP_STORE_CONNECT_KEY_ID }}
+          ASC_ISSUER_ID: ${{ vars.APP_STORE_CONNECT_ISSUER_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+        run: |
+          node scripts/prepare-ios-passkey-profile.mjs
+          node scripts/fetch-ios-profiles.mjs
       - name: Sign and archive Food Home for iPhone
         id: archive
         env:

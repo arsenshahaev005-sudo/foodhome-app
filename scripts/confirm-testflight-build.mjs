@@ -18,11 +18,12 @@ export function distributionRequest(env) {
 }
 
 export async function findAppId(bundleId, read = get) {
-  const { data } = await read('apps', { 'filter[bundleId]': bundleId, 'fields[apps]': 'bundleId', limit: '2' });
-  if (data.length !== 1 || data[0].type !== 'apps' || data[0].attributes?.bundleId !== bundleId || !data[0].id) {
+  const { data, links } = await read('apps', { 'filter[bundleId]': bundleId, 'fields[apps]': 'bundleId', limit: '50' });
+  const matches = data.filter(app => app.type === 'apps' && app.attributes?.bundleId === bundleId && app.id);
+  if (matches.length !== 1 || links?.next) {
     throw new Error('В App Store Connect не найдена однозначная карточка ' + bundleId + '.');
   }
-  return data[0].id;
+  return matches[0].id;
 }
 
 export async function findBuild(appId, version, number, read = get) {
