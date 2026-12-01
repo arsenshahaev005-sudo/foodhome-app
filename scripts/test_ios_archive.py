@@ -35,8 +35,8 @@ class ArchiveTests(unittest.TestCase):
             self.write(self.signing / (kind + "-entitlements.plist"), {
                 "application-identifier": "TESTTEAM." + bundle + suffix, "com.apple.developer.team-identifier": "TESTTEAM",
                 **({"aps-environment": "production"} if not suffix else {}),
-                **({"com.apple.developer.associated-domains": ["webcredentials:staging.foodhome.market"]}
-                   if staging and not suffix else {}),
+                **({"com.apple.developer.associated-domains": ["webcredentials:" + shared["FoodHomeWebHost"]]}
+                   if not suffix else {}),
             })
             self.write(self.signing / (kind + "-embedded.plist"), {"UUID": uuid})
 

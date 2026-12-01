@@ -55,8 +55,9 @@ def export_options(app_profile, widget_profile, *, app_bundle, widget_bundle, au
     target = distribution_target(target_name, audience)
     if app_bundle != target["bundleId"] or widget_bundle != app_bundle + ".OrderStatus":
         raise ValueError("Идентификаторы приложения и расширения не соответствуют целевой сборке")
-    if "profileNames" in target and [app_profile.get("Name"), widget_profile.get("Name")] != target["profileNames"]:
-        raise ValueError("CMS содержит неверные имена профилей staging")
+    profile_names = [app_profile.get("Name"), widget_profile.get("Name")]
+    if profile_names[:len(target["profileNames"])] != target["profileNames"]:
+        raise ValueError("CMS содержит неверные имена профилей для " + app_bundle)
     team, fingerprint, app_id = distribution_identity(app_profile, app_bundle, needs_push=True)
     widget_team, widget_fingerprint, widget_id = distribution_identity(
         widget_profile, widget_bundle, needs_push=False

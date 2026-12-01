@@ -139,7 +139,10 @@ requireText(iosProject, 'CODE_SIGN_ENTITLEMENTS = "$(FOODHOME_APP_ENTITLEMENTS)"
 requireText(iosProject, "FOODHOME_APP_ENTITLEMENTS = FoodHomeApp/FoodHomeApp.entitlements", iosProjectPath);
 const entitlements = read("ios/FoodHomeApp/FoodHomeApp.entitlements");
 requireText(entitlements, "<key>aps-environment</key>", "FoodHomeApp.entitlements");
-forbidText(entitlements, "com.apple.developer.associated-domains", "FoodHomeApp.entitlements");
+requireText(entitlements, "<key>com.apple.developer.associated-domains</key>", "FoodHomeApp.entitlements");
+requireText(entitlements, "webcredentials:foodhome.market", "FoodHomeApp.entitlements");
+forbidText(entitlements, "applinks:", "FoodHomeApp.entitlements");
+forbidText(entitlements, "webcredentials:staging.foodhome.market", "FoodHomeApp.entitlements");
 for (const file of [
   "PaymentModels.swift",
   "PaymentLaunchPolicy.swift",

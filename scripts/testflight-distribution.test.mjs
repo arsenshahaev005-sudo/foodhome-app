@@ -1,14 +1,16 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { confirm, distributionRequest, findAppId, findBuild } from './confirm-testflight-build.mjs';
-import { downloadStagingProfiles } from './fetch-staging-profiles.mjs';
+import { downloadProfiles } from './fetch-ios-profiles.mjs';
 
 const app = 'market.foodhome.app.staging';
 const names = ['FoodHome Staging Passkeys AppStore', 'FoodHome Staging OrderStatus AppStore'];
 const env = { DISTRIBUTION_TARGET: 'staging', DISTRIBUTION_AUDIENCE: 'internal', APP_VERSION: '1.0', BUILD_NUMBER: '7.1' };
+
+const staging = distributionRequest(env).target;
 
 async function temp(t) {
   const dir = await mkdtemp(join(tmpdir(), 'foodhome-distribution-'));
@@ -42,7 +44,7 @@ function profileResponse(params) {
 test('only the two named staging distribution profiles are requested and written', async t => {
   const directory = await temp(t);
   const seen = [];
-  await downloadStagingProfiles(directory, async (resource, params) => {
+  await downloadProfiles(staging, directory, async (resource, params) => {
     assert.equal(resource, 'profiles');
     seen.push(params['filter[name]']);
     return profileResponse(params);
@@ -61,7 +63,7 @@ test('an ambiguous, wrong or corrupt profile writes neither file', async t => {
     response => { response.data[0].attributes.profileState = 'INVALID'; },
     response => { response.data[0].attributes.profileContent = 'not base64!'; },
   ]) {
-    await assert.rejects(downloadStagingProfiles(directory, async (_resource, params) => {
+    await assert.rejects(downloadProfiles(staging, directory, async (_resource, params) => {
       const result = profileResponse(params);
       if (params['filter[name]'] === names[1]) change(result);
       return result;
@@ -70,8 +72,25 @@ test('an ambiguous, wrong or corrupt profile writes neither file', async t => {
   }
 });
 
-function appResponse(bundleId = app) {
-  return { data: [{ type: 'apps', id: 'stage-app', attributes: { bundleId } }] };
+test('production requests only its named app profile and preserves the existing widget file', async t => {
+  const directory = await temp(t);
+  const production = distributionRequest({ DISTRIBUTION_AUDIENCE: 'app-store' }).target;
+  const widgetPath = join(directory, 'widget.mobileprovision');
+  await writeFile(widgetPath, 'existing widget');
+  await downloadProfiles(production, directory, async (resource, params) => {
+    assert.equal(resource, 'profiles');
+    assert.equal(params['filter[name]'], 'FoodHome Passkeys AppStore');
+    const response = profileResponse({ ...params, 'filter[name]': names[0] });
+    response.data[0].attributes.name = 'FoodHome Passkeys AppStore';
+    response.included[0].attributes.identifier = 'market.foodhome.app';
+    return response;
+  });
+  assert.equal(await readFile(join(directory, 'profile.mobileprovision'), 'utf8'), 'fake-profile-0');
+  assert.equal(await readFile(widgetPath, 'utf8'), 'existing widget');
+});
+
+function appResponse(bundleId = app, id = 'stage-app') {
+  return { data: [{ type: 'apps', id, attributes: { bundleId } }] };
 }
 
 function buildResponse() {
@@ -128,9 +147,13 @@ test('the default application still confirms an App Store eligible production re
   await confirm(settings, async (resource, params) => {
     if (resource === 'apps') {
       assert.equal(params['filter[bundleId]'], 'market.foodhome.app');
-      return appResponse('market.foodhome.app');
+      const response = appResponse('market.foodhome.app', 'production-app');
+      response.data.unshift(...appResponse(app).data);
+      return response;
     }
+    assert.equal(params['filter[app]'], 'production-app');
     const response = buildResponse();
+    response.data[0].relationships.app.data.id = 'production-app';
     response.data[0].attributes.buildAudienceType = 'APP_STORE_ELIGIBLE';
     return response;
   });

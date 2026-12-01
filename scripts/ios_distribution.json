@@ -3,7 +3,8 @@
     "bundleId": "market.foodhome.app",
     "displayName": "Food&Home",
     "webHost": "foodhome.market",
-    "audiences": ["internal", "app-store"]
+    "audiences": ["internal", "app-store"],
+    "profileNames": ["FoodHome Passkeys AppStore"]
   },
   "staging": {
     "bundleId": "market.foodhome.app.staging",

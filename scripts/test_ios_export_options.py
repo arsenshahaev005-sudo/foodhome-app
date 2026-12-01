@@ -24,7 +24,7 @@ class ExportOptionsTests(unittest.TestCase):
     def setUp(self):
         self.app = "market.foodhome.app"
         self.widget = self.app + ".OrderStatus"
-        self.main = profile(self.app, push=True)
+        self.main = {**profile(self.app, push=True), "Name": "FoodHome Passkeys AppStore"}
         self.extension = profile(self.widget)
 
     def options(self, audience="app-store"):
@@ -52,7 +52,7 @@ class ExportOptionsTests(unittest.TestCase):
         self.main["Entitlements"]["aps-environment"] = "development"
         with self.assertRaises(ValueError):
             self.options()
-        self.main = profile(self.app, push=True)
+        self.main = {**profile(self.app, push=True), "Name": "FoodHome Passkeys AppStore"}
         self.extension["ExpirationDate"] = datetime(2020, 1, 1)
         with self.assertRaises(ValueError):
             self.options()

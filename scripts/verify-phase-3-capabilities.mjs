@@ -107,7 +107,10 @@ requireText(iosProject, "FOODHOME_APS_ENVIRONMENT = development", iosProjectPath
 requireText(iosProject, "FOODHOME_APS_ENVIRONMENT = production", iosProjectPath);
 requireText(entitlements, "$(FOODHOME_APS_ENVIRONMENT)", "FoodHomeApp.entitlements");
 requireText(read("ios/FoodHomeApp/Info.plist"), "$(FOODHOME_APS_ENVIRONMENT)", "Info.plist");
-forbidText(entitlements, "com.apple.developer.associated-domains", "FoodHomeApp.entitlements");
+requireText(entitlements, "<key>com.apple.developer.associated-domains</key>", "FoodHomeApp.entitlements");
+requireText(entitlements, "webcredentials:foodhome.market", "FoodHomeApp.entitlements");
+forbidText(entitlements, "applinks:", "FoodHomeApp.entitlements");
+forbidText(entitlements, "webcredentials:staging.foodhome.market", "FoodHomeApp.entitlements");
 forbidText(iosProject, "com.apple.developer.associated-domains", iosProjectPath);
 
 for (const file of [

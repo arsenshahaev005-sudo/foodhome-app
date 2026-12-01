@@ -3,8 +3,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { distributionTarget, get } from './app-store-connect.mjs';
 
-export async function downloadStagingProfiles(directory, read = get) {
-  const target = distributionTarget('staging', 'internal');
+export async function downloadProfiles(target, directory, read = get) {
   const bundles = [target.bundleId, target.bundleId + '.OrderStatus'];
   const files = ['profile.mobileprovision', 'widget.mobileprovision'];
   const profiles = await Promise.all(target.profileNames.map(async (name, index) => {
@@ -35,7 +34,6 @@ export async function downloadStagingProfiles(directory, read = get) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  if (process.env.DISTRIBUTION_TARGET !== 'staging') throw new Error('Загрузка профилей разрешена только для staging.');
-  distributionTarget('staging', process.env.DISTRIBUTION_AUDIENCE);
-  await downloadStagingProfiles(join(process.env.RUNNER_TEMP, 'foodhome-testflight'));
+  const target = distributionTarget(process.env.DISTRIBUTION_TARGET, process.env.DISTRIBUTION_AUDIENCE);
+  await downloadProfiles(target, join(process.env.RUNNER_TEMP, 'foodhome-testflight'));
 }

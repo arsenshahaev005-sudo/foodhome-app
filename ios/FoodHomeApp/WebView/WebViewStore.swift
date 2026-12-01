@@ -232,7 +232,8 @@ final class WebViewStore: NSObject, ObservableObject, UIGestureRecognizerDelegat
         let messageHandler: BridgeMessageHandler?
         if let manifest {
             if let nativeProduct = NativeModeBootstrap.userAgentProduct(manifest: manifest) {
-                configuration.applicationNameForUserAgent = Bundle.main.bundleIdentifier == "market.foodhome.app.staging"
+                let passkeyBundles = ["market.foodhome.app", "market.foodhome.app.staging"]
+                configuration.applicationNameForUserAgent = passkeyBundles.contains(Bundle.main.bundleIdentifier ?? "")
                     ? nativeProduct + " FoodHomePasskeys/1"
                     : nativeProduct
             }

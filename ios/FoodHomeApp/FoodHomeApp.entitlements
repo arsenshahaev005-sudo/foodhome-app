@@ -4,5 +4,9 @@
 <dict>
     <key>aps-environment</key>
     <string>$(FOODHOME_APS_ENVIRONMENT)</string>
+    <key>com.apple.developer.associated-domains</key>
+    <array>
+        <string>webcredentials:foodhome.market</string>
+    </array>
 </dict>
 </plist>
