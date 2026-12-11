@@ -59,7 +59,8 @@
           "getNotificationStatus",
           "requestNotificationPermission",
           "deepLinks",
-          "startSberAuth"
+          "startSberAuth",
+          "startAppleSignIn"
         ]
       },
       "uniqueItems": true,
@@ -79,7 +80,8 @@
           "getNotificationStatus",
           "requestNotificationPermission",
           "deepLinks",
-          "startSberAuth"
+          "startSberAuth",
+          "startAppleSignIn"
         ]
       },
       "uniqueItems": true,

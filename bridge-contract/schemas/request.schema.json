@@ -36,7 +36,8 @@
         "openNotificationSettings",
         "getNotificationStatus",
         "requestNotificationPermission",
-        "startSberAuth"
+        "startSberAuth",
+        "startAppleSignIn"
       ]
     },
     "payload": {
@@ -412,6 +413,37 @@
             ],
             "maxProperties": 2,
             "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "method": {
+            "const": "startAppleSignIn"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "required": [
+              "challengeId",
+              "nonce"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "challengeId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "nonce": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{43}$"
+              }
+            }
           }
         }
       }

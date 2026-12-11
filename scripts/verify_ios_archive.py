@@ -50,6 +50,10 @@ def verify_archive(app, target, audience, *, build=None, signing_dir=None):
             require(embedded.get("UUID") == options["provisioningProfiles"].get(expected),
                     "В архив встроен другой профиль " + expected)
             if kind == "profile":
+                require(
+                    signed.get("com.apple.developer.applesignin") == ["Default"],
+                    "Sign in with Apple entitlement was not signed into the app",
+                )
                 require(signed.get("aps-environment") == "production", "Подпись приложения не разрешает APNs Production")
                 require(
                     signed.get("com.apple.developer.associated-domains")
