@@ -58,6 +58,14 @@ struct BridgePayloadPolicy {
         }
 
         switch method {
+        case "startAppleSignIn":
+            guard payload.count == 2, let value = payload["challengeId"] as? String,
+                  UUID(uuidString: value)?.uuidString.lowercased() == value,
+                  let nonce = payload["nonce"] as? String, nonce.utf8.count == 43
+            else {
+                return false
+            }
+            return PushPayloadPolicy.matches(nonce, "[A-Za-z0-9_-]+")
         case "startSberAuth":
             guard payload.count == 2, let attempt = payload["attemptId"] as? String,
                   let url = payload["url"] as? String else { return false }

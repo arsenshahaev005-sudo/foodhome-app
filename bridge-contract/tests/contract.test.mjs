@@ -149,7 +149,7 @@ test("manifest defines one acknowledged native-event transport", () => {
 });
 
 test("artifact version and additive bridge major stay synchronized", () => {
-  assert.equal(manifest.contractVersion, "1.14.0");
+  assert.equal(manifest.contractVersion, "1.15.0");
   assert.equal(manifest.contractVersion, packageMetadata.version);
   assert.equal(packageLock.version, packageMetadata.version);
   assert.equal(packageLock.packages[""].version, packageMetadata.version);
@@ -158,7 +158,7 @@ test("artifact version and additive bridge major stay synchronized", () => {
 });
 
 test("Android push is platform-specific and never advertised by an unconfigured binary manifest", () => {
-  assert.deepEqual(manifest.platformBuiltInCapabilities, { android: ["managePush", "openNotificationSettings", "startSberAuth"], ios: ["managePush", "openNotificationSettings", "manageOrderActivity", "startSberAuth"] });
+  assert.deepEqual(manifest.platformBuiltInCapabilities, { android: ["managePush", "openNotificationSettings", "startSberAuth"], ios: ["managePush", "openNotificationSettings", "manageOrderActivity", "startSberAuth", "startAppleSignIn"] });
   assert.equal(manifest.advertisedCapabilities.includes("managePush"), false);
   assert.equal(manifest.compiledCapabilities.includes("managePush"), false);
   assert.ok(schemas.handshake.properties.capabilities.items.enum.includes("managePush"));
@@ -227,7 +227,7 @@ test("sensitive v1 methods have bounded rate-limit policy", () => {
   }
   assert.deepEqual(
     Object.keys(manifest.rateLimits).sort(),
-    ["managePush", "openNotificationSettings", "openPayment", "requestLocation", "requestNotificationPermission", "startSberAuth"],
+    ["managePush", "openNotificationSettings", "openPayment", "requestLocation", "requestNotificationPermission", "startAppleSignIn", "startSberAuth"],
   );
 });
 

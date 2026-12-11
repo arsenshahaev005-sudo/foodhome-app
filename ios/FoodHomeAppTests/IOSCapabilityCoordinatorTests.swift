@@ -29,7 +29,7 @@ final class IOSCapabilityCoordinatorTests: XCTestCase {
 
     func testBundledManifestBuildsPaymentButDoesNotAdvertiseIt() throws {
         let value = try XCTUnwrap(BridgeManifest.load())
-        XCTAssertEqual(value.contractVersion, "1.14.0")
+        XCTAssertEqual(value.contractVersion, "1.15.0")
         XCTAssertEqual(value.limits.maxJsonDepth, 12)
         XCTAssertEqual(value.limits.maxJsonNodes, 512)
         XCTAssertEqual(
@@ -41,6 +41,7 @@ final class IOSCapabilityCoordinatorTests: XCTestCase {
             [
                 "share",
                 "startSberAuth",
+                "startAppleSignIn",
                 "managePush", "openNotificationSettings", "manageOrderActivity",
                 "requestLocation",
                 "getNotificationStatus",
@@ -51,6 +52,7 @@ final class IOSCapabilityCoordinatorTests: XCTestCase {
         XCTAssertTrue(value.builtInCapabilities.contains("openPayment"))
         XCTAssertFalse(value.advertisedCapabilities.contains("openPayment"))
         XCTAssertTrue(value.advertisedCapabilities.contains("startSberAuth"))
+        XCTAssertTrue(value.advertisedCapabilities.contains("startAppleSignIn"))
     }
 
     func testLocationChoosesFreshAccurateFix() {

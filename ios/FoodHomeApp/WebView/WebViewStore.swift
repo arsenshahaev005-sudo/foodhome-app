@@ -234,7 +234,7 @@ final class WebViewStore: NSObject, ObservableObject, UIGestureRecognizerDelegat
             if let nativeProduct = NativeModeBootstrap.userAgentProduct(manifest: manifest) {
                 let passkeyBundles = ["market.foodhome.app", "market.foodhome.app.staging"]
                 configuration.applicationNameForUserAgent = passkeyBundles.contains(Bundle.main.bundleIdentifier ?? "")
-                    ? nativeProduct + " FoodHomePasskeys/1"
+                    ? nativeProduct + " FoodHomePasskeys/1 FoodHomeAppleSignIn/1"
                     : nativeProduct
             }
             if let bootstrapScript = NativeModeBootstrap.script(

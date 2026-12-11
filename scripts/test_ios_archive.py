@@ -34,7 +34,7 @@ class ArchiveTests(unittest.TestCase):
         for kind, suffix, uuid in (("profile", "", "main-fixture"), ("widget", ".OrderStatus", "widget-fixture")):
             self.write(self.signing / (kind + "-entitlements.plist"), {
                 "application-identifier": "TESTTEAM." + bundle + suffix, "com.apple.developer.team-identifier": "TESTTEAM",
-                **({"aps-environment": "production"} if not suffix else {}),
+                **({"aps-environment": "production", "com.apple.developer.applesignin": ["Default"]} if not suffix else {}),
                 **({"com.apple.developer.associated-domains": ["webcredentials:" + shared["FoodHomeWebHost"]]}
                    if not suffix else {}),
             })
@@ -60,6 +60,7 @@ class ArchiveTests(unittest.TestCase):
             (self.app / "Info.plist", "FoodHomeAPSEnvironment", "development"),
             (self.widget / "Info.plist", "CFBundleVersion", "7.2"),
             (self.signing / "profile-entitlements.plist", "aps-environment", "development"),
+            (self.signing / "profile-entitlements.plist", "com.apple.developer.applesignin", []),
             (self.signing / "profile-entitlements.plist", "com.apple.developer.associated-domains", ["webcredentials:foodhome.market"]),
             (self.signing / "widget-entitlements.plist", "application-identifier", "TESTTEAM.market.foodhome.app.OrderStatus"),
             (self.signing / "profile-entitlements.plist", "get-task-allow", True),

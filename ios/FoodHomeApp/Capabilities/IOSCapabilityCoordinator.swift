@@ -1,10 +1,12 @@
 import Foundation
 import UIKit
+import AuthenticationServices
 
 @MainActor
 final class IOSCapabilityCoordinator: BridgeCapabilityDispatching {
     var presenterProvider: (() -> UIViewController?)?
     var onSberReturn: ((URL) -> Void)?
+    private let appleSignIn = IOSAppleSignIn()
     private let sberSession: IOSSberAuthSession
     private let hasRecentAuthUserAction: () -> Bool
 
@@ -63,6 +65,21 @@ final class IOSCapabilityCoordinator: BridgeCapabilityDispatching {
         }
 
         switch request.method {
+        case "startAppleSignIn":
+            guard hasForegroundNotificationPresenter, UIApplication.shared.applicationState == .active,
+                  hasRecentAuthUserAction(),
+                  let window = presenterProvider?()?.viewIfLoaded?.window,
+                  let challenge = request.payload["challengeId"] as? String,
+                  let nonce = request.payload["nonce"] as? String
+            else {
+                reportingCompletion(unavailable())
+                return
+            }
+            guard enforceRateLimit(method: request.method, completion: reportingCompletion) else { return }
+            appleSignIn.start(
+                challengeID: challenge, nonce: nonce, window: window, trustedOrigin: trustedOrigin,
+                completion: reportingCompletion
+            )
         case "startSberAuth":
             guard let window = presenterProvider?()?.viewIfLoaded?.window, hasRecentAuthUserAction(),
                   let attempt = request.payload["attemptId"] as? String, let url = request.payload["url"] as? String,
@@ -215,6 +232,7 @@ final class IOSCapabilityCoordinator: BridgeCapabilityDispatching {
     func cancelPending() {
         documentGeneration &+= 1
         sberSession.cancel()
+        appleSignIn.cancel()
         locationProvider.cancel()
     }
 
@@ -379,5 +397,130 @@ private final class CapabilityRateLimiter {
         values.append(current)
         requests[key] = values
         return true
+    }
+}
+
+// Apple credentials stay in native code and go directly to the Food&Home API.
+@MainActor
+private final class IOSAppleSignIn: NSObject,
+    ASAuthorizationControllerDelegate, ASAuthorizationControllerPresentationContextProviding {
+    private var context: Context?
+    private var exchange: Task<Void, Never>?
+
+    private struct Context {
+        let controller: ASAuthorizationController
+        let window: UIWindow
+        let challengeID: String
+        let endpoint: URL
+        let completion: (BridgeDispatchResult) -> Void
+    }
+
+    func start(
+        challengeID: String, nonce: String, window: UIWindow, trustedOrigin: URL,
+        completion: @escaping (BridgeDispatchResult) -> Void
+    ) {
+        guard context == nil, var components = URLComponents(url: trustedOrigin, resolvingAgainstBaseURL: false),
+              components.scheme == "https",
+              ["foodhome.market", "staging.foodhome.market"].contains(components.host ?? ""),
+              components.user == nil, components.password == nil, components.port == nil || components.port == 443
+        else {
+            completion(.failure(code: "CAPABILITY_UNAVAILABLE", message: "Apple sign-in is unavailable"))
+            return
+        }
+        components.path = "/api/auth/apple/proof/"
+        components.query = nil
+        components.fragment = nil
+        guard let endpoint = components.url else {
+            completion(.failure(code: "CAPABILITY_UNAVAILABLE", message: "Apple sign-in is unavailable"))
+            return
+        }
+
+        let request = ASAuthorizationAppleIDProvider().createRequest()
+        request.requestedScopes = [.fullName, .email]
+        request.nonce = nonce
+        request.state = challengeID
+        let controller = ASAuthorizationController(authorizationRequests: [request])
+        context = Context(
+            controller: controller, window: window, challengeID: challengeID,
+            endpoint: endpoint, completion: completion
+        )
+        controller.delegate = self
+        controller.presentationContextProvider = self
+        controller.performRequests()
+    }
+
+    func cancel() {
+        guard let context else { return }
+        self.context = nil
+        if #available(iOS 16.0, *) { context.controller.cancel() }
+        exchange?.cancel()
+        exchange = nil
+        context.completion(.failure(code: "CANCELLED", message: "Apple sign-in was cancelled"))
+    }
+
+    func presentationAnchor(for controller: ASAuthorizationController) -> ASPresentationAnchor {
+        context?.window ?? ASPresentationAnchor()
+    }
+
+    func authorizationController(controller: ASAuthorizationController, didCompleteWithAuthorization result: ASAuthorization) {
+        guard let context, context.controller === controller else { return }
+        guard let credential = result.credential as? ASAuthorizationAppleIDCredential,
+              credential.state == context.challengeID,
+              let codeData = credential.authorizationCode, let code = String(data: codeData, encoding: .utf8),
+              let tokenData = credential.identityToken, let token = String(data: tokenData, encoding: .utf8)
+        else {
+            finish(controller, with: .failure(code: "LAUNCH_FAILED", message: "Apple sign-in did not return valid credentials"))
+            return
+        }
+
+        var request = URLRequest(url: context.endpoint)
+        request.httpMethod = "POST"
+        request.timeoutInterval = 20
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue("FoodHomeNative/1 FoodHomeAppleSignIn/1", forHTTPHeaderField: "User-Agent")
+        request.httpBody = try? JSONSerialization.data(withJSONObject: [
+            "challenge_id": context.challengeID,
+            "code": code,
+            "identity_token": token,
+            "first_name": String((credential.fullName?.givenName ?? "").prefix(100)),
+        ])
+
+        exchange = Task { [weak self] in
+            let session = URLSession(configuration: .ephemeral, delegate: AppleSignInNoRedirect(), delegateQueue: nil)
+            defer { session.finishTasksAndInvalidate() }
+            do {
+                let (_, response) = try await session.data(for: request)
+                guard (response as? HTTPURLResponse)?.statusCode == 200 else {
+                    self?.finish(controller, with: .failure(code: "LAUNCH_FAILED", message: "Apple sign-in could not be verified"))
+                    return
+                }
+                self?.finish(controller, with: .success(["capability": "startAppleSignIn", "status": "verified"]))
+            } catch {
+                self?.finish(controller, with: .failure(code: "LAUNCH_FAILED", message: "Apple sign-in could not be verified"))
+            }
+        }
+    }
+
+    func authorizationController(controller: ASAuthorizationController, didCompleteWithError error: Error) {
+        let cancelled = (error as? ASAuthorizationError)?.code == .canceled
+        finish(controller, with: .failure(
+            code: cancelled ? "CANCELLED" : "LAUNCH_FAILED", message: "Apple sign-in did not complete"
+        ))
+    }
+
+    private func finish(_ controller: ASAuthorizationController, with result: BridgeDispatchResult) {
+        guard let context, context.controller === controller else { return }
+        self.context = nil
+        exchange = nil
+        context.completion(result)
+    }
+}
+
+private final class AppleSignInNoRedirect: NSObject, URLSessionTaskDelegate {
+    func urlSession(
+        _ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+        newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void
+    ) {
+        completionHandler(nil)
     }
 }

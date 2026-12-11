@@ -2,7 +2,7 @@
 
 This public document records only the ownership boundaries referenced by repository verification. It does not define production endpoints, credentials, provider configuration, or delivery status.
 
-The current iOS app and web client use bridge artifact `1.14.0` (major 1).
+The current iOS app and web client use bridge artifact `1.15.0` (major 1).
 The source checksum manifest is [in the mobile repository](../releases/foodhome-bridge-contract-1.14.0.sha256).
 The web release verifies the vendored archive against the matching immutable Git tree.
 Server authorization and product behavior remain web-authoritative.

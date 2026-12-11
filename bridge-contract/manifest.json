@@ -1,6 +1,6 @@
 {
   "protocol": "foodhome.bridge",
-  "contractVersion": "1.14.0",
+  "contractVersion": "1.15.0",
   "bridgeMajor": 1,
   "supportedVersions": [
     1
@@ -46,7 +46,8 @@
     "clearPaymentRecovery",
     "getNotificationStatus",
     "requestNotificationPermission",
-    "startSberAuth"
+    "startSberAuth",
+    "startAppleSignIn"
   ],
   "rateLimits": {
     "openNotificationSettings": {
@@ -68,6 +69,10 @@
     "requestNotificationPermission": {
       "maxRequests": 1,
       "windowSeconds": 30
+    },
+    "startAppleSignIn": {
+      "maxRequests": 3,
+      "windowSeconds": 60
     },
     "startSberAuth": {
       "maxRequests": 3,
@@ -114,7 +119,7 @@
       "openNotificationSettings",
       "startSberAuth"
     ],
-    "ios": ["managePush", "openNotificationSettings", "manageOrderActivity", "startSberAuth"]
+    "ios": ["managePush", "openNotificationSettings", "manageOrderActivity", "startSberAuth", "startAppleSignIn"]
   },
   "builtInCapabilities": [
     "getNotificationStatus",
